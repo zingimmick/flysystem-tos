@@ -527,6 +527,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
     }
 
     /**
+     * Append the objects from one page to the results collected so far.
+     *
      * @param array{prefix?: array<string>, objects?: array<array{prefix: string, key: string, last-modified: int, size: int, ETag: string, x-tos-storage-class: string}>} $result
      * @param array<\Tos\Model\ListedObject> $objects
      *
@@ -550,6 +552,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
     }
 
     /**
+     * Append the common prefixes from one page to the results collected so far.
+     *
      * @param array{prefix?: array<string>, objects: array<array{prefix: string, key: string, last-modified: int, size: int, ETag: string, x-tos-storage-class: string}>} $result
      * @param array<\Tos\Model\ListedCommonPrefix> $prefixes
      *
