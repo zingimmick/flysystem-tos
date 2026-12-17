@@ -6,7 +6,6 @@ namespace Zing\Flysystem\Tos\Tests;
 
 use League\Flysystem\DirectoryAttributes;
 use League\Flysystem\FileAttributes;
-use League\Flysystem\StorageAttributes;
 use Tos\Model\DeleteMultiObjectsInput;
 use Tos\Model\ListedCommonPrefix;
 use Tos\Model\ListedObject;
@@ -112,7 +111,10 @@ final class PaginationResetTest extends TestCase
         $this->expectListPage('', '', true, $this->page(''));
 
         $this->assertSame(
-            ['files' => [], 'directories' => []],
+            [
+                'files' => [],
+                'directories' => [],
+            ],
             $this->paths($this->tosAdapter->listContents('', true))
         );
     }
@@ -148,7 +150,8 @@ final class PaginationResetTest extends TestCase
 
                 return $input->getBucket() === 'test'
                     && $keys === ['dir/page1.txt', 'dir/page2.txt', 'dir/page3.txt'];
-            })])
+            }),
+            ])
             ->andReturn(null);
 
         $this->tosAdapter->deleteDirectory('dir');
@@ -162,8 +165,8 @@ final class PaginationResetTest extends TestCase
     }
 
     /**
-     * @param list<ListedObject> $objects
-     * @param list<ListedCommonPrefix> $prefixes
+     * @param list<\Tos\Model\ListedObject> $objects
+     * @param list<\Tos\Model\ListedCommonPrefix> $prefixes
      */
     private function page(string $nextMarker, array $objects = [], array $prefixes = []): ListObjectsOutput
     {
@@ -178,13 +181,11 @@ final class PaginationResetTest extends TestCase
 
     private function expectListPage(string $marker, string $prefix, bool $recursive, ListObjectsOutput $page): void
     {
-        $matches = static function (ListObjectsInput $input) use ($marker, $prefix, $recursive): bool {
-            return $input->getBucket() === 'test'
+        $matches = static fn (ListObjectsInput $input): bool => $input->getBucket() === 'test'
                 && $input->getPrefix() === $prefix
                 && $input->getMaxKeys() === 1000
                 && $input->getDelimiter() === ($recursive ? '' : '/')
                 && $input->getMarker() === $marker;
-        };
 
         $this->client->shouldReceive('listObjects')
             ->once()
@@ -193,13 +194,16 @@ final class PaginationResetTest extends TestCase
     }
 
     /**
-     * @param iterable<StorageAttributes> $items
+     * @param iterable<\League\Flysystem\StorageAttributes> $items
      *
      * @return array{files: list<string>, directories: list<string>}
      */
     private function paths(iterable $items): array
     {
-        $paths = ['files' => [], 'directories' => []];
+        $paths = [
+            'files' => [],
+            'directories' => [],
+        ];
         foreach ($items as $item) {
             if ($item instanceof FileAttributes) {
                 $paths['files'][] = $item->path();
