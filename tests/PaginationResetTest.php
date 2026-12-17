@@ -64,24 +64,22 @@ final class PaginationResetTest extends TestCase
 
         $this->client->shouldReceive('listObjects')
             ->once()
-            ->withArgs([\Mockery::on(static function (ListObjectsInput $input): bool {
-                return $input->getBucket() === 'test'
+            ->withArgs([\Mockery::on(static fn (ListObjectsInput $input): bool => $input->getBucket() === 'test'
                     && $input->getPrefix() === ''
                     && $input->getMaxKeys() === 1000
                     && $input->getDelimiter() === ''
-                    && $input->getMarker() === '';
-            })])
+                    && $input->getMarker() === ''),
+            ])
             ->andReturn($firstPage);
 
         $this->client->shouldReceive('listObjects')
             ->once()
-            ->withArgs([\Mockery::on(static function (ListObjectsInput $input): bool {
-                return $input->getBucket() === 'test'
+            ->withArgs([\Mockery::on(static fn (ListObjectsInput $input): bool => $input->getBucket() === 'test'
                     && $input->getPrefix() === ''
                     && $input->getMaxKeys() === 1000
                     && $input->getDelimiter() === ''
-                    && $input->getMarker() === 'marker-1';
-            })])
+                    && $input->getMarker() === 'marker-1'),
+            ])
             ->andReturn($secondPage);
 
         $paths = [];
