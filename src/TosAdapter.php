@@ -534,14 +534,17 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
      */
     private function processObjects(array $result, array $objects, string $dirname): array
     {
-        $result['objects'] = array_map(static fn (\Tos\Model\ListedObject $object): array => [
-            'prefix' => $dirname,
-            'key' => $object->getKey(),
-            'last-modified' => $object->getLastModified(),
-            'size' => $object->getSize(),
-            Constant::HeaderETag => $object->getETag(),
-            Constant::HeaderStorageClass => $object->getStorageClass(),
-        ], $objects);
+        $result['objects'] ??= [];
+        foreach ($objects as $object) {
+            $result['objects'][] = [
+                'prefix' => $dirname,
+                'key' => $object->getKey(),
+                'last-modified' => $object->getLastModified(),
+                'size' => $object->getSize(),
+                Constant::HeaderETag => $object->getETag(),
+                Constant::HeaderStorageClass => $object->getStorageClass(),
+            ];
+        }
 
         return $result;
     }
@@ -554,10 +557,10 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
      */
     private function processPrefixes(array $result, array $prefixes): array
     {
-        $result['prefix'] = array_map(
-            static fn (\Tos\Model\ListedCommonPrefix $prefix) => $prefix->getPrefix(),
-            $prefixes
-        );
+        $result['prefix'] ??= [];
+        foreach ($prefixes as $prefix) {
+            $result['prefix'][] = $prefix->getPrefix();
+        }
 
         return $result;
     }
