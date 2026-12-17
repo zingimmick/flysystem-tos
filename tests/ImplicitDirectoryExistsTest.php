@@ -63,8 +63,8 @@ final class ImplicitDirectoryExistsTest extends TestCase
     }
 
     /**
-     * @param list<ListedObject> $objects
-     * @param list<ListedCommonPrefix> $prefixes
+     * @param list<\Tos\Model\ListedObject> $objects
+     * @param list<\Tos\Model\ListedCommonPrefix> $prefixes
      */
     private function page(array $objects, array $prefixes): ListObjectsOutput
     {
