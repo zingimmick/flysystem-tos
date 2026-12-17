@@ -311,7 +311,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
                 );
             }
 
-            return $model->getContents() !== [];
+            // A directory may exist only as a common prefix without an explicit marker object.
+            return $model->getContents() !== [] || $model->getCommonPrefixes() !== [];
         } catch (TosServerException $tosServerException) {
             throw UnableToCheckDirectoryExistence::forLocation($path, $tosServerException);
         }
