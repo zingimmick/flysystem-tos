@@ -140,21 +140,26 @@ final class PaginationResetTest extends TestCase
         );
         $this->expectListPage('marker-1', 'dir/', true, $this->page('', [$this->file('dir/page3.txt')]));
 
+        $deletedKeys = [];
         $this->client->shouldReceive('deleteMultiObjects')
             ->once()
-            ->withArgs([\Mockery::on(static function (DeleteMultiObjectsInput $input): bool {
-                $keys = array_map(
+            ->withArgs([\Mockery::on(static function (DeleteMultiObjectsInput $input) use (&$deletedKeys): bool {
+                $deletedKeys = array_map(
                     static fn (ObjectTobeDeleted $object): string => $object->getKey(),
                     $input->getObjects()
                 );
 
-                return $input->getBucket() === 'test'
-                    && $keys === ['dir/page1.txt', 'dir/page2.txt', 'dir/page3.txt'];
+                return $input->getBucket() === 'test';
             }),
             ])
             ->andReturn(null);
 
         $this->tosAdapter->deleteDirectory('dir');
+
+        $this->assertSame(
+            ['dir/page1.txt', 'dir/page2.txt', 'dir/page3.txt'],
+            $deletedKeys
+        );
     }
 
     private function file(string $key): ListedObject
