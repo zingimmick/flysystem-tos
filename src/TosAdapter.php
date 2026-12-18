@@ -61,6 +61,11 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
 
     private const AVAILABLE_OPTIONS = [Constant::HeaderAcl, Constant::HeaderContentType, Constant::HeaderExpires];
 
+    private const NO_SUCH_KEY_ERROR_CODE = 'NoSuchKey';
+
+    // TOS returns this x-tos-ec code for NoSuchKey, including HEAD responses with an empty body.
+    private const NO_SUCH_KEY_ERROR_CODE_HEADER = '0017-00000003';
+
     private PathPrefixer $pathPrefixer;
 
     private PortableVisibilityConverter|VisibilityConverter $visibilityConverter;
@@ -295,11 +300,13 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
             $headObjectInput = new HeadObjectInput($this->bucket, $this->pathPrefixer->prefixPath($path));
 
             return (bool) $this->tosClient->headObject($headObjectInput);
-        } catch (TosException $tosException) {
-            if ($tosException instanceof TosServerException && $tosException->getStatusCode() === 404) {
+        } catch (TosServerException $tosServerException) {
+            if ($this->isNoSuchKey($tosServerException)) {
                 return false;
             }
 
+            throw UnableToCheckFileExistence::forLocation($path, $tosServerException);
+        } catch (TosException $tosException) {
             throw UnableToCheckFileExistence::forLocation($path, $tosException);
         }
     }
@@ -390,6 +397,32 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
         foreach ($result['prefix'] as $dir) {
             yield new DirectoryAttributes($this->pathPrefixer->stripDirectoryPrefix($dir));
         }
+    }
+
+    /**
+     * Determine whether the HEAD failure was caused by a missing object.
+     */
+    private function isNoSuchKey(TosServerException $tosServerException): bool
+    {
+        try {
+            if ($tosServerException->getStatusCode() !== 404) {
+                return false;
+            }
+        } catch (\Throwable) {
+            return false;
+        }
+
+        if ($tosServerException->getErrorCode() === self::NO_SUCH_KEY_ERROR_CODE) {
+            return true;
+        }
+
+        foreach ($tosServerException->getHeader() as $name => $values) {
+            if (strcasecmp($name, 'x-tos-ec') === 0) {
+                return in_array(self::NO_SUCH_KEY_ERROR_CODE_HEADER, $values, true);
+            }
+        }
+
+        return false;
     }
 
     /**

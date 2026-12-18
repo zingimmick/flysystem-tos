@@ -266,6 +266,30 @@ final class ExceptionWrappingTest extends TestCase
         $this->assertFalse($this->tosAdapter->fileExists('missing.txt'));
     }
 
+    public function testFileExistsReturnsFalseWhenHeadResponseReportsNoSuchKey(): void
+    {
+        $exception = $this->serverException(404, '', '', [
+            'x-tos-ec' => ['0017-00000003'],
+        ]);
+        $this->client->shouldReceive('headObject')->once()->andThrow($exception);
+
+        $this->assertFalse($this->tosAdapter->fileExists('missing.txt'));
+    }
+
+    public function testFileExistsWrapsServerExceptionWhenBucketDoesNotExist(): void
+    {
+        $exception = $this->serverException(404, '', '', [
+            'x-tos-ec' => ['0006-00000001'],
+        ]);
+        $this->client->shouldReceive('headObject')->once()->andThrow($exception);
+
+        $this->assertWrappedBy(
+            UnableToCheckFileExistence::class,
+            fn (): bool => $this->tosAdapter->fileExists('file.txt'),
+            $exception
+        );
+    }
+
     public function testChecksumWrapsClientException(): void
     {
         $exception = new TosClientException('connection timed out');
@@ -298,9 +322,17 @@ final class ExceptionWrappingTest extends TestCase
         $this->fail('Expected ' . $expectedException . ' to be thrown.');
     }
 
-    private function serverException(int $statusCode, string $errorCode, string $message): TosServerException
+    /**
+     * @param array<string, string[]> $headers
+     */
+    private function serverException(
+        int $statusCode,
+        string $errorCode,
+        string $message,
+        array $headers = []
+    ): TosServerException
     {
-        $requestInfo = new RequestInfo('request-id', 'id2', $statusCode, []);
+        $requestInfo = new RequestInfo('request-id', 'id2', $statusCode, $headers);
 
         return new TosServerException($requestInfo, $errorCode, $message);
     }
