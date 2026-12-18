@@ -34,6 +34,7 @@ use Tos\Model\PreSignedURLInput;
 use Tos\Model\PreSignedURLOutput;
 use Tos\Model\PutObjectACLInput;
 use Tos\Model\PutObjectInput;
+use Tos\Model\RequestInfo;
 use Tos\TosClient;
 use Zing\Flysystem\Tos\TosAdapter;
 
@@ -717,6 +718,9 @@ final class MockAdapterTest extends TestCase
 
     private function mockGetEmptyMetadata(string $path): void
     {
+        $requestInfo = new RequestInfo('request-id', 'id2', 404, [
+            'x-tos-ec' => ['0017-00000003'],
+        ]);
         $this->client->shouldReceive('headObject')
             ->once()
             ->withArgs([\Mockery::on(static function (HeadObjectInput $headObjectInput) use ($path): bool {
@@ -726,7 +730,7 @@ final class MockAdapterTest extends TestCase
 
                 return $headObjectInput->getKey() === $path;
             }),
-            ])->andThrow(new \Tos\Exception\TosServerException());
+            ])->andThrow(new \Tos\Exception\TosServerException($requestInfo));
     }
 
     public function testListContents(): void
