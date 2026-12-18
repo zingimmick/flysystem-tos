@@ -304,7 +304,7 @@ final class ExceptionWrappingTest extends TestCase
 
     /**
      * @param class-string<\Throwable> $expectedException
-     * @param callable(): void $operation
+     * @param callable(): mixed $operation
      */
     private function assertWrappedBy(string $expectedException, callable $operation, ?\Throwable $previous = null): void
     {
@@ -330,7 +330,8 @@ final class ExceptionWrappingTest extends TestCase
         string $errorCode,
         string $message,
         array $headers = []
-    ): TosServerException {
+    ): TosServerException
+    {
         $requestInfo = new RequestInfo('request-id', 'id2', $statusCode, $headers);
 
         return new TosServerException($requestInfo, $errorCode, $message);
