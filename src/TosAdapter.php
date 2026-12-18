@@ -418,7 +418,7 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
 
         foreach ($tosServerException->getHeader() as $name => $values) {
             if (strcasecmp($name, 'x-tos-ec') === 0) {
-                return in_array(self::NO_SUCH_KEY_ERROR_CODE_HEADER, $values, true);
+                return \in_array(self::NO_SUCH_KEY_ERROR_CODE_HEADER, $values, true);
             }
         }
 

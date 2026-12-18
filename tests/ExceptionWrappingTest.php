@@ -330,8 +330,7 @@ final class ExceptionWrappingTest extends TestCase
         string $errorCode,
         string $message,
         array $headers = []
-    ): TosServerException
-    {
+    ): TosServerException {
         $requestInfo = new RequestInfo('request-id', 'id2', $statusCode, $headers);
 
         return new TosServerException($requestInfo, $errorCode, $message);
