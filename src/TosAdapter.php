@@ -768,7 +768,7 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
     {
         $algo = $config->get('checksum_algo', Constant::HeaderETag);
 
-        if ($algo !== Constant::HeaderETag) {
+        if (! \is_string($algo) || strtolower($algo) !== strtolower(Constant::HeaderETag)) {
             throw new ChecksumAlgoIsNotSupported();
         }
 
