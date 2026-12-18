@@ -239,7 +239,7 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
                 ));
                 $this->tosClient->deleteMultiObjects($input);
             }
-        } catch (TosException|FilesystemOperationFailed $exception) {
+        } catch (FilesystemOperationFailed|TosException $exception) {
             throw UnableToDeleteDirectory::atLocation($path, $exception->getMessage(), $exception);
         }
     }
@@ -371,6 +371,7 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
     public function listContents(string $path, bool $deep): iterable
     {
         $directory = rtrim($path, '/');
+
         try {
             $result = $this->listDirObjects($directory, $deep);
         } catch (TosException $tosException) {

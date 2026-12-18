@@ -77,7 +77,7 @@ final class ExceptionWrappingTest extends TestCase
         $this->client->shouldReceive('getObject')->once()->andThrow($readException);
         $this->assertWrappedBy(
             UnableToReadFile::class,
-            fn () => $this->tosAdapter->read('file.txt'),
+            fn (): string => $this->tosAdapter->read('file.txt'),
             $readException
         );
 
@@ -162,7 +162,7 @@ final class ExceptionWrappingTest extends TestCase
 
         $this->assertWrappedBy(
             UnableToRetrieveMetadata::class,
-            fn () => $this->tosAdapter->visibility('file.txt'),
+            fn (): \League\Flysystem\FileAttributes => $this->tosAdapter->visibility('file.txt'),
             $exception
         );
     }
@@ -174,7 +174,7 @@ final class ExceptionWrappingTest extends TestCase
 
         $this->assertWrappedBy(
             UnableToRetrieveMetadata::class,
-            fn () => $this->tosAdapter->fileSize('file.txt'),
+            fn (): \League\Flysystem\FileAttributes => $this->tosAdapter->fileSize('file.txt'),
             $exception
         );
     }
@@ -186,7 +186,7 @@ final class ExceptionWrappingTest extends TestCase
 
         $this->assertWrappedBy(
             UnableToCheckDirectoryExistence::class,
-            fn () => $this->tosAdapter->directoryExists('dir'),
+            fn (): bool => $this->tosAdapter->directoryExists('dir'),
             $exception
         );
     }
@@ -198,7 +198,7 @@ final class ExceptionWrappingTest extends TestCase
 
         $this->assertWrappedBy(
             UnableToListContents::class,
-            fn () => iterator_to_array($this->tosAdapter->listContents('dir', true)),
+            fn (): array => iterator_to_array($this->tosAdapter->listContents('dir', true)),
             $exception
         );
     }
@@ -216,7 +216,9 @@ final class ExceptionWrappingTest extends TestCase
         $this->client->shouldReceive('copyObject')->once()->andThrow($copyException);
         $this->assertWrappedBy(
             UnableToCopyFile::class,
-            fn () => $this->tosAdapter->copy('source.txt', 'destination.txt', new Config(['retain_visibility' => false])),
+            fn () => $this->tosAdapter->copy('source.txt', 'destination.txt', new Config([
+                'retain_visibility' => false,
+            ])),
             $copyException
         );
     }
@@ -239,7 +241,7 @@ final class ExceptionWrappingTest extends TestCase
 
         $this->assertWrappedBy(
             UnableToCheckFileExistence::class,
-            fn () => $this->tosAdapter->fileExists('file.txt'),
+            fn (): bool => $this->tosAdapter->fileExists('file.txt'),
             $exception
         );
     }
@@ -251,7 +253,7 @@ final class ExceptionWrappingTest extends TestCase
 
         $this->assertWrappedBy(
             UnableToCheckFileExistence::class,
-            fn () => $this->tosAdapter->fileExists('file.txt'),
+            fn (): bool => $this->tosAdapter->fileExists('file.txt'),
             $exception
         );
     }
@@ -271,7 +273,7 @@ final class ExceptionWrappingTest extends TestCase
 
         $this->assertWrappedBy(
             UnableToProvideChecksum::class,
-            fn () => $this->tosAdapter->checksum('file.txt', new Config()),
+            fn (): string => $this->tosAdapter->checksum('file.txt', new Config()),
             null
         );
     }
@@ -286,7 +288,7 @@ final class ExceptionWrappingTest extends TestCase
             $operation();
         } catch (\Throwable $exception) {
             $this->assertInstanceOf($expectedException, $exception);
-            if ($previous !== null) {
+            if ($previous instanceof \Throwable) {
                 $this->assertSame($previous, $exception->getPrevious());
             }
 
