@@ -15,6 +15,7 @@ use League\Flysystem\FilesystemOperationFailed;
 use League\Flysystem\PathPrefixer;
 use League\Flysystem\StorageAttributes;
 use League\Flysystem\UnableToCheckDirectoryExistence;
+use League\Flysystem\UnableToCheckFileExistence;
 use League\Flysystem\UnableToCopyFile;
 use League\Flysystem\UnableToCreateDirectory;
 use League\Flysystem\UnableToDeleteDirectory;
@@ -34,6 +35,7 @@ use League\Flysystem\Visibility;
 use League\MimeTypeDetection\FinfoMimeTypeDetector;
 use League\MimeTypeDetection\MimeTypeDetector;
 use Psr\Http\Message\UriInterface;
+use Tos\Exception\TosException;
 use Tos\Exception\TosServerException;
 use Tos\Model\Constant;
 use Tos\Model\CopyObjectInput;
@@ -155,8 +157,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
 
         try {
             $this->tosClient->putObject($putObjectInput);
-        } catch (TosServerException $tosServerException) {
-            throw UnableToWriteFile::atLocation($path, $tosServerException->getMessage(), $tosServerException);
+        } catch (TosException $tosException) {
+            throw UnableToWriteFile::atLocation($path, $tosException->getMessage(), $tosException);
         }
     }
 
@@ -206,8 +208,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
                 $this->visibilityConverter->visibilityToAcl((string) $config->get(Config::OPTION_VISIBILITY))
             );
             $this->tosClient->copyObject($copyObjectInput);
-        } catch (TosServerException $tosServerException) {
-            throw UnableToCopyFile::fromLocationTo($source, $destination, $tosServerException);
+        } catch (TosException $tosException) {
+            throw UnableToCopyFile::fromLocationTo($source, $destination, $tosException);
         }
     }
 
@@ -216,20 +218,20 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
         try {
             $deleteObjectInput = new DeleteObjectInput($this->bucket, $this->pathPrefixer->prefixPath($path));
             $this->tosClient->deleteObject($deleteObjectInput);
-        } catch (TosServerException $tosServerException) {
-            throw UnableToDeleteFile::atLocation($path, $tosServerException->getMessage(), $tosServerException);
+        } catch (TosException $tosException) {
+            throw UnableToDeleteFile::atLocation($path, $tosException->getMessage(), $tosException);
         }
     }
 
     public function deleteDirectory(string $path): void
     {
-        $result = $this->listDirObjects($path, true);
-        $keys = array_column($result['objects'], 'key');
-        if ($keys === []) {
-            return;
-        }
-
         try {
+            $result = $this->listDirObjects($path, true);
+            $keys = array_column($result['objects'], 'key');
+            if ($keys === []) {
+                return;
+            }
+
             foreach (array_chunk($keys, 1000) as $items) {
                 $input = new DeleteMultiObjectsInput($this->bucket, array_map(
                     static fn (string $key): ObjectTobeDeleted => new ObjectTobeDeleted($key),
@@ -237,8 +239,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
                 ));
                 $this->tosClient->deleteMultiObjects($input);
             }
-        } catch (TosServerException $tosServerException) {
-            throw UnableToDeleteDirectory::atLocation($path, $tosServerException->getMessage(), $tosServerException);
+        } catch (TosException|FilesystemOperationFailed $exception) {
+            throw UnableToDeleteDirectory::atLocation($path, $exception->getMessage(), $exception);
         }
     }
 
@@ -265,8 +267,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
                 $this->visibilityConverter->visibilityToAcl($visibility)
             );
             $this->tosClient->putObjectACL($putObjectACLInput);
-        } catch (TosServerException $tosServerException) {
-            throw UnableToSetVisibility::atLocation($path, $tosServerException->getMessage(), $tosServerException);
+        } catch (TosException $tosException) {
+            throw UnableToSetVisibility::atLocation($path, $tosException->getMessage(), $tosException);
         }
     }
 
@@ -278,8 +280,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
             if ($result === null) {
                 throw UnableToRetrieveMetadata::visibility($path, 'The TOS server returns NULL.');
             }
-        } catch (TosServerException $tosServerException) {
-            throw UnableToRetrieveMetadata::visibility($path, $tosServerException->getMessage(), $tosServerException);
+        } catch (TosException $tosException) {
+            throw UnableToRetrieveMetadata::visibility($path, $tosException->getMessage(), $tosException);
         }
 
         $visibility = $this->visibilityConverter->aclToVisibility($result);
@@ -293,8 +295,12 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
             $headObjectInput = new HeadObjectInput($this->bucket, $this->pathPrefixer->prefixPath($path));
 
             return (bool) $this->tosClient->headObject($headObjectInput);
-        } catch (TosServerException) {
-            return false;
+        } catch (TosException $tosException) {
+            if ($tosException instanceof TosServerException && $tosException->getStatusCode() === 404) {
+                return false;
+            }
+
+            throw UnableToCheckFileExistence::forLocation($path, $tosException);
         }
     }
 
@@ -313,8 +319,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
 
             // A directory may exist only as a common prefix without an explicit marker object.
             return $model->getContents() !== [] || $model->getCommonPrefixes() !== [];
-        } catch (TosServerException $tosServerException) {
-            throw UnableToCheckDirectoryExistence::forLocation($path, $tosServerException);
+        } catch (TosException $tosException) {
+            throw UnableToCheckDirectoryExistence::forLocation($path, $tosException);
         }
     }
 
@@ -329,8 +335,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
             }
 
             return $result->getContents();
-        } catch (TosServerException $tosServerException) {
-            throw UnableToReadFile::fromLocation($path, $tosServerException->getMessage(), $tosServerException);
+        } catch (TosException $tosException) {
+            throw UnableToReadFile::fromLocation($path, $tosException->getMessage(), $tosException);
         }
     }
 
@@ -352,8 +358,8 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
             if ($stream === null) {
                 throw UnableToReadFile::fromLocation($path, 'The TOS server returns NULL.');
             }
-        } catch (TosServerException $tosServerException) {
-            throw UnableToReadFile::fromLocation($path, $tosServerException->getMessage(), $tosServerException);
+        } catch (TosException $tosException) {
+            throw UnableToReadFile::fromLocation($path, $tosException->getMessage(), $tosException);
         }
 
         return $stream;
@@ -365,7 +371,11 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
     public function listContents(string $path, bool $deep): iterable
     {
         $directory = rtrim($path, '/');
-        $result = $this->listDirObjects($directory, $deep);
+        try {
+            $result = $this->listDirObjects($directory, $deep);
+        } catch (TosException $tosException) {
+            throw UnableToListContents::atLocation($path, $deep, $tosException);
+        }
 
         foreach ($result['objects'] as $files) {
             $path = $this->pathPrefixer->stripDirectoryPrefix((string) ($files['key'] ?? $files['prefix']));
@@ -389,12 +399,12 @@ class TosAdapter implements FilesystemAdapter, PublicUrlGenerator, ChecksumProvi
         try {
             $headObjectInput = new HeadObjectInput($this->bucket, $this->pathPrefixer->prefixPath($path));
             $metadata = $this->tosClient->headObject($headObjectInput);
-        } catch (TosServerException $tosServerException) {
+        } catch (TosException $tosException) {
             throw UnableToRetrieveMetadata::create(
                 $path,
                 $type,
-                $tosServerException->getMessage(),
-                $tosServerException
+                $tosException->getMessage(),
+                $tosException
             );
         }
 

@@ -6,9 +6,12 @@ namespace Zing\Flysystem\Tos\Tests;
 
 use League\Flysystem\Config;
 use League\Flysystem\UnableToCheckDirectoryExistence;
+use League\Flysystem\UnableToCheckFileExistence;
 use League\Flysystem\UnableToCopyFile;
 use League\Flysystem\UnableToCreateDirectory;
+use League\Flysystem\UnableToDeleteDirectory;
 use League\Flysystem\UnableToDeleteFile;
+use League\Flysystem\UnableToListContents;
 use League\Flysystem\UnableToMoveFile;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToRetrieveMetadata;
@@ -76,7 +79,7 @@ final class InvalidAdapterTest extends TestCase
 
     public function testDeleteDir(): void
     {
-        $this->expectException(\Tos\Exception\TosServerException::class);
+        $this->expectException(UnableToDeleteDirectory::class);
         $this->tosAdapter->deleteDirectory('path');
     }
 
@@ -119,7 +122,7 @@ final class InvalidAdapterTest extends TestCase
 
     public function testListContents(): void
     {
-        $this->expectException(\Tos\Exception\TosServerException::class);
+        $this->expectException(UnableToListContents::class);
         $this->assertEmpty(iterator_to_array($this->tosAdapter->listContents('/', false)));
     }
 
@@ -146,7 +149,8 @@ final class InvalidAdapterTest extends TestCase
 
     public function testHas(): void
     {
-        $this->assertFalse($this->tosAdapter->fileExists('file.txt'));
+        $this->expectException(UnableToCheckFileExistence::class);
+        $this->tosAdapter->fileExists('file.txt');
     }
 
     public function testBucket(): void
