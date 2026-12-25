@@ -37,7 +37,7 @@ class PortableVisibilityConverter implements VisibilityConverter
                 continue;
             }
 
-            if (! \in_array($grantee->getCanned(), [Enum::CannedAuthenticatedUsers, Enum::CannedAllUsers], true)) {
+            if ($grantee->getCanned() !== Enum::CannedAllUsers) {
                 continue;
             }
 
