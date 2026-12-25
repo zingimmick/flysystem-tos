@@ -54,7 +54,7 @@ final class PortableVisibilityConverterTest extends TestCase
     }
 
     /**
-     * @param array<int, Grant> $grants
+     * @param array<int, \Tos\Model\Grant> $grants
      */
     private function createAclOutput(array $grants): GetObjectACLOutput
     {
